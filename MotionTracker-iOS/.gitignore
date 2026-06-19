@@ -1,0 +1,19 @@
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Build products
+DerivedData/
+build/
+*.ipa
+*.dSYM
+
+# Local tooling and OS metadata
+.DS_Store
+.workbuddy/
+
+# Generated and temporary media
+*.mp4
+*.mov
+*.m4v
+
