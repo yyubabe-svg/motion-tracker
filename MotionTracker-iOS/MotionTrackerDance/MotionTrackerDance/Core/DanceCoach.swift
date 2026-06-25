@@ -811,34 +811,16 @@ final class DanceCoach {
         let criticalDims = dimensions.filter { $0.score < 55 }.sorted { $0.score < $1.score }
         let strongDims = dimensions.filter { $0.score >= 82 }.sorted { $0.score > $1.score }
 
-        var summary = ""
         var criticalIssues: [String] = []
         var strengths: [String] = []
-
-        if criticalDims.isEmpty {
-            let strongest = dimensions.max(by: { $0.score < $1.score })
-            summary = "整体舞蹈表达较完整，节奏、发力、质感和动作框架形成了较好的综合表现。\(strongest.map { "其中\($0.name)最突出。" } ?? "")"
-        } else {
-            // Identify the most critical problem
-            let worst = criticalDims[0]
-            var summaryParts: [String] = []
-            summaryParts.append("综合来看，整体表现已有基础，\(worst.name)是当前最值得优先提升的方向（\(Int(worst.score))分）。")
-
-            if criticalDims.count >= 2 {
-                if criticalDims.contains(where: { $0.name == "发力质量" }) && criticalDims.contains(where: { $0.name == "动作幅度" }) {
-                    summaryParts.append("发力与幅度可以协同训练：先稳定核心，再把能量送到动作末端。")
-                } else if criticalDims.contains(where: { $0.name == "动作标准度" }) && criticalDims.contains(where: { $0.name == "舞蹈质感" }) {
-                    summaryParts.append("可以先稳定主要动作路径，再加强动作之间的能量连接，不必追求逐帧完全一致。")
-                } else if criticalDims.contains(where: { $0.name == "节奏同步" }) {
-                    summaryParts.append("可优先跟随音乐重拍建立稳定律动，再逐步增加动作细节。")
-                }
-            }
-
-            summary = summaryParts.joined()
-        }
+        let weakest = dimensions.min(by: { $0.score < $1.score })
+        let summary = buildCoachSummary(dimensions: dimensions, result: result)
 
         for dim in criticalDims {
             criticalIssues.append("\(dim.name) \(Int(dim.score))分：\(dim.feedback)")
+        }
+        if let weakest = weakest {
+            criticalIssues.insert("今日主线：\(dailyTrainingTask(for: weakest, result: result))", at: 0)
         }
         for dim in strongDims {
             strengths.append("\(dim.name) \(Int(dim.score))分：表现良好")
@@ -889,6 +871,69 @@ final class DanceCoach {
 
     private static func gradeLabel(_ score: Float) -> String {
         score >= 88 ? "优秀" : score >= 75 ? "良好" : score >= 55 ? "有潜力" : "继续打磨"
+    }
+
+    private static func buildCoachSummary(dimensions: [DimensionScore],
+                                          result: ComparisonResult) -> String {
+        guard let weakest = dimensions.min(by: { $0.score < $1.score }) else {
+            return "这次先完成一次有效录制。下一步上传更清晰的单人全身视频，AI 教练会帮你找出最值得练的动作。"
+        }
+        let strongest = dimensions.max(by: { $0.score < $1.score })
+        let highlight = strongest.map {
+            "亮点是\($0.name)已经有基础（\(Int($0.score))分）"
+        } ?? "你已经完成了一次完整练习"
+        let problem = "最大问题是\(weakest.name)（\(Int(weakest.score))分）"
+        let segment = segmentPhrase(result)
+        let reason: String
+        switch weakest.name {
+        case "节奏同步":
+            if result.rhythm.direction == "slow" {
+                reason = "动作转换比参考慢，后面的手臂和身体重心会被连锁拖住"
+            } else if result.rhythm.direction == "fast" {
+                reason = "你容易提前抢拍，动作还没完成就切到下一个点"
+            } else {
+                reason = "节拍点不够稳定，动作在重拍上的命中感会变弱"
+            }
+        case "发力质量":
+            reason = "启动、命中和收住没有形成清楚层次，所以同样的动作看起来不够干净"
+        case "动作幅度":
+            reason = "动作末端没有完全打开，画面张力和参考视频之间会有明显差距"
+        case "舞蹈质感":
+            reason = "动作之间的能量连接还不够顺，容易像在逐个摆姿势"
+        default:
+            reason = "关键动作路径还不够稳定，局部角度偏差会影响整体观感"
+        }
+        let task = dailyTrainingTask(for: weakest, result: result)
+        let expectedLift = weakest.score < 55 ? "如果今天只把这个点练顺，下一次会更容易看到明显涨分。" : "这个点修正后，整体观感会更接近参考。"
+        return "\(highlight)。\(problem)\(segment)。原因是\(reason)。今天别整首反复跳，\(task)。\(expectedLift)"
+    }
+
+    private static func dailyTrainingTask(for dimension: DimensionScore,
+                                          result: ComparisonResult) -> String {
+        let targetSegment: String
+        if let segment = result.problemSegments.first {
+            targetSegment = "第 \(String(format: "%.1f", segment.startTime))s-\(String(format: "%.1f", segment.endTime))s"
+        } else {
+            targetSegment = "副歌前 8 拍"
+        }
+
+        switch dimension.name {
+        case "节奏同步":
+            return "只练\(targetSegment)：先数拍 3 遍，再跟音乐原速 5 遍，目标是每个重拍都踩准。"
+        case "发力质量":
+            return "只练\(targetSegment)：每个发力点做“启动-命中-收住”，每遍结束后停 1 秒确认动作干净。"
+        case "动作幅度":
+            return "只练\(targetSegment)：先慢速把动作末端打开到位，再回到音乐速度录一次对比。"
+        case "舞蹈质感":
+            return "只练\(targetSegment)：把注意力放在动作之间的连接，不要急着定格，保持身体能量流动。"
+        default:
+            return "只练\(targetSegment)：放慢到 70% 速度，对齐身体朝向和手脚路径后再回到原速。"
+        }
+    }
+
+    private static func segmentPhrase(_ result: ComparisonResult) -> String {
+        guard let segment = result.problemSegments.first else { return "" }
+        return "，尤其是第 \(String(format: "%.1f", segment.startTime))s-\(String(format: "%.1f", segment.endTime))s"
     }
 
     private func emptyResult() -> ComparisonResult {

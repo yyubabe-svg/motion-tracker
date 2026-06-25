@@ -91,6 +91,13 @@ struct DetailedReportView: View {
                     }
                 }
 
+                UpgradePromptCard(
+                    title: "把报告变成每日训练",
+                    subtitle: "Pro 会根据本次最低维度生成每日任务、错误复盘提醒和前后对比进步报告。",
+                    trigger: "付费触发：用户读完详细报告后，最想知道下一次具体练什么。",
+                    buttonTitle: "开启 AI 教练训练计划"
+                )
+
                 // WebKit HTML report
                 Text("完整报告预览").font(.title2.bold()).padding(.top)
                 ReportWebView(html: htmlReport)

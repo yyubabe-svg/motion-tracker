@@ -244,6 +244,13 @@ struct DanceCompareView: View {
             .background(Color(.systemGray6))
             .cornerRadius(12)
 
+            UpgradePromptCard(
+                title: "解锁完整动作拆解",
+                subtitle: "免费版先告诉你总分和最大问题；Pro 会把低分动作、重点片段、今日训练任务和前后进步路径串起来。",
+                trigger: paywallTriggerText(result, report),
+                buttonTitle: "升级 Pro，看完整变强路径"
+            )
+
             // ── Dimension bars ──
             VStack(alignment: .leading, spacing: 8) {
                 Label("五维评估", systemImage: "chart.bar.fill")
@@ -340,6 +347,16 @@ struct DanceCompareView: View {
                 .cornerRadius(12)
             }
         }
+    }
+
+    private func paywallTriggerText(_ result: ComparisonResult, _ report: EvaluationReport) -> String {
+        if let segment = result.problemSegments.first {
+            return "付费触发：第 \(String(format: "%.1f", segment.startTime))s-\(String(format: "%.1f", segment.endTime))s 偏差最明显，解锁逐秒纠错和重复训练任务。"
+        }
+        if report.overallScore >= 75 {
+            return "付费触发：这次已经有基础，解锁前后对比和进步趋势，找到下一次最容易涨分的动作。"
+        }
+        return "付费触发：当前最需要一个明确训练计划，Pro 会把报告转成每天可执行的练习任务。"
     }
 
     // MARK: - Dimension row
